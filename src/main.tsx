@@ -23,3 +23,5 @@ const existingRoot=hot?.data.root;
 const root=existingRoot??(canHydrate?hydrateRoot(host,element):createRoot(host));
 if(hot)hot.data.root=root;
 if(existingRoot||!canHydrate)root.render(element);
+
+import './wellness.css';

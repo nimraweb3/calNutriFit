@@ -6,7 +6,7 @@ export const nutrientDefinitions = {
   vitaminK:['Vitamin K','mcg'], calcium:['Calcium','mg'], iron:['Iron','mg'], magnesium:['Magnesium','mg'],
   zinc:['Zinc','mg'], potassium:['Potassium','mg'], sodium:['Sodium','mg'], phosphorus:['Phosphorus','mg'],
   selenium:['Selenium','mcg'], copper:['Copper','mcg'], manganese:['Manganese','mg'], iodine:['Iodine','mcg'],
-  sugar:['Sugar','g'], saturatedFat:['Saturated fat','g'],
+  sugar:['Sugar','g'], addedSugar:['Added sugar','g'], saturatedFat:['Saturated fat','g'], monounsaturatedFat:['Monounsaturated fat','g'], polyunsaturatedFat:['Polyunsaturated fat','g'], transFat:['Trans fat','g'], cholesterol:['Cholesterol','mg'], choline:['Choline','mg'], chromium:['Chromium','mcg'], molybdenum:['Molybdenum','mcg'], energyKj:['Energy','kJ'], niacin:['Niacin (not NE)','mg'], folateTotal:['Total folate (not DFE)','mcg'],
 } as const;
 export type NutrientKey = keyof typeof nutrientDefinitions;
 export type Details = Partial<Record<NutrientKey,number>>;

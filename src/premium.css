@@ -228,7 +228,7 @@ textarea::placeholder {
   place-items: center;
 }
 .preview-ring > span {
-  font-family: Sora;
+  font-family: Manrope, sans-serif;
   font-size: 48px;
   text-align: center;
 }
@@ -1374,7 +1374,7 @@ html {
   color: var(--text);
 }
 .session-loading strong {
-  font-family: Sora, sans-serif;
+  font-family: Manrope, sans-serif;
   font-size: 25px;
 }
 .button,

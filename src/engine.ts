@@ -6,7 +6,9 @@ import {
 } from "./nutrient-data";
 import type { Preferences } from "./preferences";
 import { z } from "zod";
+export type Provenance = { source: string; url: string; externalId: string; market: string; retrieved: string; published?: string; basis: string; method: "composition" | "label" | "recipe" | "community"; license?: string; };
 export type Nutrients = {
+  missing?: ("calories" | "protein" | "carbs" | "fat" | "fiber")[];
   calories: number;
   protein: number;
   carbs: number;
@@ -16,6 +18,10 @@ export type Nutrients = {
   details?: Details;
 };
 export type Food = Nutrients & {
+  provenance?: Provenance;
+  aliases?: string[];
+  image?: string;
+  servingOnly?: boolean;
   id: string;
   name: string;
   category: string;
@@ -34,9 +40,11 @@ export type Entry = {
   unit: string;
   grams: number;
   nutrition: Nutrients;
+  time?: string;
   sourceData?: Record<string, unknown>;
 };
 export type Workout = {
+  energyKind?: "active" | "gross" | "manual-active";
   description?: string;
   met?: number;
   bodyWeightKg?: number;
@@ -97,9 +105,13 @@ export type SupplementRecord = {
   unit: string;
   nutrition: Nutrients;
   takenAt: string;
+  provenance?: Provenance;
   productId?: string;
 };
 export type SupplementProduct = {
+  provenance?: Provenance;
+  servingCount?: number;
+  ingredients?: {name:string;amount?:number;unit?:string;form?:string}[];
   id: string;
   name: string;
   unit: string;
@@ -235,6 +247,7 @@ export function portion(food: Food, quantity: number, unit: string) {
     )
   )
     throw Error("This food has incomplete or invalid nutrition.");
+  if(food.servingOnly && unit!==food.unit) throw Error("This label has no gram conversion. Use its declared serving.");
   const grams =
     unit === "g"
       ? quantity
@@ -253,6 +266,7 @@ export function portion(food: Food, quantity: number, unit: string) {
         ]),
       ),
       ...(food.details ? { details: scaleDetails(food.details, ratio) } : {}),
+      ...(food.missing?.length?{missing:[...food.missing]}:{}),
     } as Nutrients,
   };
 }
@@ -267,6 +281,7 @@ export function total(values: Nutrients[]): Nutrients {
     }),
     { ...zero },
   ) as Nutrients;
+  const missing=[...new Set(values.flatMap(v=>v.missing||[]))]; if(missing.length)result.missing=missing;
   const details: Details = {};
   for (const k of Object.keys(nutrientDefinitions) as NutrientKey[])
     if (values.length && values.every((v) => Number.isFinite(v.details?.[k])))

@@ -8,7 +8,7 @@ export function scaleNutrition(n:Nutrients,factor:number):Nutrients{
   if(!Number.isFinite(scaled)||scaled<0)throw Error('Nutrition amounts must be finite and nonnegative.');
   result[k]=scaled;
  }
- return {...result,...(n.details?{details:scaleDetails(n.details,factor)}:{})};
+ return {...result,...(n.missing?.length?{missing:[...n.missing]}:{}),...(n.details?{details:scaleDetails(n.details,factor)}:{})};
 }
 export function scheduledOn(product:SupplementProduct,date:string){
  if(product.started&&date<product.started)return false;

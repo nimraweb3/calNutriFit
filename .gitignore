@@ -12,3 +12,5 @@ TECH_STACK_EXPLAINED.md
 
 # Local Lighthouse captures (public page only).
 /lighthouse-*.json
+
+/.nutrition-import/

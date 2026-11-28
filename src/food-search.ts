@@ -1,21 +1,8 @@
-import type { Food } from './engine';
-const aliases: Record<string, string> = {
-  daal: 'dal', dhal: 'dal', chapati: 'roti', chapatti: 'roti', chappati: 'roti',
-  biriyani: 'biryani', biriani: 'biryani', channay: 'chana', chole: 'chana',
-  'بریانی': 'biryani', 'روٹی': 'roti', 'چپاتی': 'roti', 'دال': 'dal', 'چنا': 'chana',
-  'نہاری': 'nihari', 'حلیم': 'haleem', 'پراٹھا': 'paratha',
-};
-export function normalizeFoodQuery(value: string) {
-  return value.normalize('NFKC').toLowerCase().replace(/[()،,.-]/g, ' ').split(/\s+/).filter(Boolean).map(word => aliases[word] || word).join(' ');
-}
-export function searchFoods(catalog: Food[], query: string): Food[] {
-  const term = normalizeFoodQuery(query);
-  if (!term) return catalog;
-  const tokens = term.split(' ');
-  return catalog.map((food,index) => {
-    const name = normalizeFoodQuery(food.name);
-    const matches = tokens.every(token => name.includes(token));
-    const score = !matches ? 0 : name === term ? 100 : name.startsWith(term) ? 80 : 50;
-    return { food, score, index };
-  }).filter(item => item.score > 0).sort((a,b) => b.score-a.score || a.index-b.index).map(item => item.food);
-}
+import type {Food} from './engine';
+const aliases:Record<string,string>={daal:'dal',dhal:'dal',chapati:'roti',chapatti:'roti',chappati:'roti',biriyani:'biryani',biriani:'biryani',channay:'chana',chole:'chana',amrood:'guava',aam:'mango',khajoor:'dates',chuhara:'dates dried',kishmish:'raisins',amlok:'persimmon',dahi:'yogurt',anda:'egg',anday:'egg',chawal:'rice',bhindi:'okra',baingan:'eggplant',lauki:'gourd',tori:'gourd',karela:'bitter melon',arbi:'taro',matar:'peas',palak:'spinach',gajar:'carrot',gobi:'cauliflower',pyaz:'onion',aloo:'potato',murghi:'chicken',yakhni:'broth',shorba:'soup',qeema:'keema',qorma:'korma','بریانی':'biryani','روٹی':'roti','چپاتی':'roti','دال':'dal','چنا':'chana','نہاری':'nihari','حلیم':'haleem','پراٹھا':'paratha','امرود':'guava','آم':'mango','کھجور':'dates','دہی':'yogurt','انڈا':'egg','چاول':'rice','بھنڈی':'okra','یخنی':'broth','مرغی':'chicken','پائے':'feet','پالک':'spinach','آلو':'potato'};
+export function normalizeFoodQuery(value:string){return value.normalize('NFKC').toLowerCase().replace(/[\u064B-\u065F\u0670]/g,'').replace(/japani phal|japanese fruit/g,'persimmon').replace(/murghi ke paye/g,'chicken feet').replace(/desi ghee/g,'butter clarified').replace(/[()،,.\-]/g,' ').split(/\s+/).filter(Boolean).map(w=>aliases[w]||w).join(' ')}
+const index=new WeakMap<Food,string>();
+function searchable(f:Food){let s=index.get(f);if(!s){s=normalizeFoodQuery([f.name,f.category,...(f.aliases||[]),f.provenance?.market||''].join(' '));index.set(f,s)}return s}
+function near(a:string,b:string){if(a.length<4||Math.abs(a.length-b.length)>1)return false;let i=0,j=0,edits=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++edits>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++;}return edits+(a.length-i)+(b.length-j)<=1}
+export function searchFoods(catalog:Food[],query:string):Food[]{const term=normalizeFoodQuery(query);if(!term)return catalog;const tokens=term.split(' ');return catalog.map((food,index)=>{const name=normalizeFoodQuery(food.name),hay=searchable(food),exact=tokens.every(t=>hay.includes(t)),fuzzy=!exact&&tokens.every(t=>hay.split(' ').some(w=>w.includes(t)||near(t,w)));return {food,index,score:exact?(name===term?100:name.startsWith(term)?80:50):fuzzy?20:0}}).filter(x=>x.score).sort((a,b)=>b.score-a.score||a.index-b.index).map(x=>x.food)}
+

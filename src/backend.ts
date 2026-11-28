@@ -238,13 +238,14 @@ async function fetchJournal(userId: string): Promise<Store> {
       quantity: q,
       unit: p.servingUnit || "serving",
       takenAt: r.taken_at,
-      productId:p.calnutrifitProductId,
+      productId:p.calnutrifitProductId,provenance:p.calnutrifitProvenance,
       nutrition: {
         calories: Number(n.calories || 0) * q,
         protein: Number(n.protein || 0) * q,
         carbs: Number(n.carbs || 0) * q,
         fat: Number(n.fats || 0) * q,
         fiber: Number(n.fiber || 0) * q,
+        ...(p.calnutrifitMissing?{missing:p.calnutrifitMissing}:{}),
         ...(p.calnutrifitDetails?{details:scaleDetails(p.calnutrifitDetails,q)}:{}),
       },
     };
@@ -294,7 +295,7 @@ async function fetchJournal(userId: string): Promise<Store> {
       sets: r.exercise_data.sets,
       reps: r.exercise_data.reps,
       weightKg: r.exercise_data.weightKg,
-      description:r.exercise_data.description,met:r.exercise_data.met,bodyWeightKg:r.exercise_data.bodyWeightKg,calorieMethod:r.exercise_data.calorieMethod,
+      description:r.exercise_data.description,met:r.exercise_data.met,bodyWeightKg:r.exercise_data.bodyWeightKg,calorieMethod:r.exercise_data.calorieMethod,energyKind:r.exercise_data.energyKind,
     })),
     weights: weights.map((r) => ({
       id: r.id,
@@ -380,7 +381,7 @@ export async function saveJournal(userId: string, before: Store, next: Store) {
       supplement_data: {
         name: r.name,
         servingUnit: r.unit,
-        calnutrifitProductId:r.productId,
+        calnutrifitProductId:r.productId,calnutrifitProvenance:r.provenance,calnutrifitMissing:r.nutrition.missing,
         calnutrifitDetails: scaleDetails(r.nutrition.details,1/r.quantity),
         nutrients: {
           calories: r.nutrition.calories / r.quantity,
@@ -406,7 +407,7 @@ export async function saveJournal(userId: string, before: Store, next: Store) {
         sets: w.sets,
         reps: w.reps,
         weightKg: w.weightKg,
-        description:w.description,met:w.met,bodyWeightKg:w.bodyWeightKg,calorieMethod:w.calorieMethod,
+        description:w.description,met:w.met,bodyWeightKg:w.bodyWeightKg,calorieMethod:w.calorieMethod,energyKind:w.energyKind,
       },
       duration: w.minutes,
       calories_burned: w.calories,

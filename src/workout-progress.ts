@@ -1,5 +1,5 @@
 import type { Store } from "./engine";
-import { workoutCalories } from "./engine";
+import { activeWorkoutCalories } from "./engine";
 import { programs } from "./catalog";
 
 export const sessionKey = (date: string, day: number, level: string) =>
@@ -52,7 +52,7 @@ export function exerciseEstimate(
           : 3.5;
   return {
     minutes: duration,
-    calories: workoutCalories(met, weight, duration),
+    calories: activeWorkoutCalories(met, weight, duration),
     met,
   };
 }
@@ -95,6 +95,7 @@ export function togglePlannedExercise(
       name: `${exercise} · ${programs[day].name}`,
       minutes: estimate.minutes,
       calories: estimate.calories,
+      energyKind: "active", met: estimate.met, bodyWeightKg: store.profile.weight, calorieMethod: "met",
     });
   }
   return { ...next, workouts };

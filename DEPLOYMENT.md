@@ -1,62 +1,52 @@
-# CalNutriFit deployment
+# Automatic GitHub → Vercel deployment
 
-Deploy the Vite frontend on Vercel and retain the existing Nutrio Pulse Tracker Supabase project. No replacement database or tracker_state migration is needed.
+## Project and workflow
 
-## Current deployment
+Repository: [nimraweb3/calNutriFit](https://github.com/nimraweb3/calNutriFit). Existing Vercel project: [nim12/calnutrifit](https://vercel.com/nim12/calnutrifit). Production URL: https://calnutrifit.vercel.app/ . Production branch: **main**.
 
-For the current 20 October 2026 release, validation and remaining limits, see [the upgrade report](docs/UPGRADE-2026-10-20.md). Earlier dated entries below are historical; the later Lovable-managed Google repair supersedes the direct-Supabase Google setup/blocker notes.
+Vercel’s native GitHub integration handles deployments. No GitHub Action deploys the app and no Vercel token is needed in GitHub. Existing GitHub **Quality checks / verify** runs tests, a production build and the dependency audit independently.
 
-Live site: https://calnutrifit.vercel.app/ . Deployed on 2026-10-12 using Vercel Drop to Deploy with the compiled dist archive. This deployment is not connected to GitHub auto-deploys: the existing Vercel GitHub installation does not currently have access to calNutriFit. Local source changes remain in this workspace. To update the direct deployment, rebuild and upload the new output; to enable Git builds, grant the Vercel installation access to this repository and connect it in project settings.
+```bash
+git add <files-you-changed>
+git commit -m "Update application"
+git push origin main
+```
 
-## Vercel
+A push to `main` builds Production and automatically assigns the existing domains after success. A push to a feature branch builds Preview. Opening/updating a pull request uses that branch’s preview; merging to `main` builds Production. The deployment check must succeed before a new build becomes live. GitHub branch protection is not added: direct pushes remain supported. Vercel runs the tests itself, so publication does not race ahead of a failing test while the separate GitHub workflow runs.
 
-Import nimraweb3/calNutriFit. Framework: Vite. Build: `npm run build`. Output: `dist`. Use Node 24 to match CI. `vercel.json` handles client-side routes and response headers.
+## Build settings
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (or `VITE_SUPABASE_PUBLISHABLE_KEY`) from the existing ignored `.env.local`. These are browser-public credentials protected by Supabase row-level security. Never add service-role keys, database passwords, AI keys, `.env.demo`, or administrator tokens to frontend variables or Git. Redeploy after changing build variables.
+- Framework: Vite / React SPA; repository root (no subdirectory).
+- Node: 24.x, npm and committed `package-lock.json`.
+- Install: `npm ci`.
+- Build: `npm run build:vercel` (environment validation → tests → TypeScript/Vite build → public HTML prerender).
+- Output: `dist`.
+- `vercel.json` preserves SPA routes, security headers and private-route noindex headers.
+- `/deployment.json` contains the build commit, branch and environment for release verification; no secrets or user data.
+- A failed install, test or build does not replace the last successful production deployment.
 
-## Authentication setup requiring Supabase administrator access
+## Environment variables and preview isolation
 
-Preserve Nutrio's existing settings and redirect URLs. Add these CalNutriFit URLs to the Auth redirect allowlist, substituting the actual Vercel production origin:
+Production requires **VITE_SUPABASE_URL** and **VITE_SUPABASE_ANON_KEY**, or **VITE_SUPABASE_PUBLISHABLE_KEY** instead of the anon key. These are browser-public configuration values from the existing Nutrio backend, not administrator credentials. They are configured in Vercel Production only. Private AI keys, database passwords, service-role keys and OAuth secrets must never use a `VITE_` prefix or enter Git.
 
-- `http://127.0.0.1:5173/auth/callback`
-- `http://127.0.0.1:5173/reset-password`
-- `https://calnutrifit.vercel.app/auth/callback`
-- `https://calnutrifit.vercel.app/reset-password`
+Preview has no production backend configuration. Previews support the landing page and sample-data demo; account sign-in and journal writes are unavailable. This intentionally prevents experiments from changing production records. The build fails if backend variables are accidentally added to Preview. To enable authenticated preview testing later, first provision an isolated test backend and its own redirect settings, then explicitly revise this guard. Do not copy production secrets to previews. Vercel’s existing deployment protection stays enabled.
 
-Do not replace the shared Site URL without reviewing its effect on Nutrio. CalNutriFit supplies explicit redirect URLs.
+Only `.env.example` is tracked; `.env.local`, audit/demo credentials, `.vercel` and local import caches are ignored. Keep progress photos disabled until the required storage migration and isolation checks are complete.
 
-The provider was observed to have email auto-confirm enabled. Enable Confirm email for genuine email verification; this affects new signups in both apps. In the confirmation email template include `{{ .Token }}` for the app's code-entry screen, and retain the confirmation link using `{{ .ConfirmationURL }}`. Configure production SMTP and test delivery, resend, expired codes, and recovery. Existing auto-confirmed users are not retroactively verified by changing this setting.
+## Backend and authentication
 
-Google is enabled in the public provider settings, but a complete OAuth login still needs verification. Its Google Console authorized redirect URI is `https://ydlcbisiardwepgjyawb.supabase.co/auth/v1/callback`. Google client secrets belong in Supabase only. Test consent, callback, returning-user onboarding, and password recovery on the actual deployed origin.
+The frontend calls the existing separately hosted Nutrio/Lovable Supabase database and Edge Functions. A Vercel deploy does not redeploy those functions, run SQL, seed/reset the database or change users. Backend function changes and schema migrations require a separate reviewed release through their existing backend project. Prefer additive migrations and backup/rollback planning; no destructive migration runs as a frontend build step.
 
-References: [Vercel Vite deployment](https://vercel.com/docs/frameworks/frontend/vite), [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls), [email templates](https://supabase.com/docs/guides/auth/auth-email-templates), [Google OAuth](https://supabase.com/docs/guides/auth/social-login/auth-google).
+Google uses the existing Lovable OAuth broker and the approved production callback. Preserve that setup and the existing Supabase redirect allowlist. Do not substitute the raw Google provider endpoint or put OAuth client secrets into Vercel’s browser environment. Existing detailed setup history is in [DEPLOYMENT-HISTORY.md](docs/DEPLOYMENT-HISTORY.md).
 
-## Verification and limits
+## Check status, diagnose and roll back
 
-Local production build and all 37 tests passed. Live checks verified preferences, shopping lists, recipe metadata, AI recipe generation and recipe saving against the existing backend. Browser checks verified password sign-in, saved onboarding after reload, and analytics filters. Provider email delivery, Google consent and production redirects require separate end-to-end verification.
+1. Open the [Vercel project deployments](https://vercel.com/nim12/calnutrifit) and select the deployment for your commit. Check branch, Production/Preview target and build logs.
+2. Check [GitHub Actions](https://github.com/nimraweb3/calNutriFit/actions) for the `verify` job. For dependency failures, inspect the audit report; do not bypass checks by removing tests.
+3. If no deployment appears, check Vercel **Settings → Git**, the Vercel GitHub installation’s access to this repository, and **Environments → Production → Branch Tracking = main**. Also check account quotas and commit-author access.
+4. Build failures: check `npm ci` lockfile errors, Node 24, test output, and required Production variables. A missing backend variable deliberately fails Production.
+5. For a bad successful release, select a previous working **Production** deployment and use Vercel’s rollback action. Rollback may disable automatic domain assignment; restore it by promoting the intended healthy production deployment and checking Production’s **Auto-assign Custom Production Domains** setting.
 
-Recipes store small optional images (up to 150 KB) in existing recipe metadata. The existing chef-chat function and private server-side secrets are reused, not redeployed. Catalog nutrition is approximate; not every Pakistani food or supplement is represented. Saves span multiple tables and are not one database transaction; simultaneous edits from multiple devices can conflict. Review these limits before broad public use.
+## Verification status — 29 November 2026
 
-Production checks: password sign-in succeeded on calnutrifit.vercel.app, existing journal data loaded, and a shopping-list checkbox save persisted after reloading /recipes. This also verified direct-route serving. Source changes are not yet pushed to GitHub.
-
-Administrator-access check: signed in to Supabase using the existing nimraweb3 GitHub session. The account has no visible organizations and the Nutrio project URL redirects to the organization list. Use the project's owning Supabase account (or its managing platform) to complete the remaining auth settings.
-
-## Confirmed Google sign-in blocker (2026-10-12)
-
-The public `/auth/v1/authorize?provider=google` endpoint returns HTTP 400 with `Unsupported provider: missing OAuth secret`, including when the CalNutriFit production callback is supplied. The Google-enabled flag alone does not mean the provider is fully configured.
-
-The project administrator must configure a Google Web OAuth client ID and client secret in Supabase Authentication > Sign In / Providers > Google. Keep the secret server-side. Google must authorize `https://ydlcbisiardwepgjyawb.supabase.co/auth/v1/callback`; Supabase must allow `https://calnutrifit.vercel.app/auth/callback`. Then verify actual Google consent and the returning session. The current GitHub-authenticated Supabase account has no access to this project, so this configuration could not be applied.
-
-## Google sign-in repair (2026-10-13)
-
-The Nutrio project is Lovable Cloud with Google set to Managed by Lovable. The missing-secret response from the direct Supabase OAuth endpoint was caused by calling the wrong flow; it does not mean a new Google client secret needs to be created. With the user's approval, added and saved the exact redirect `https://calnutrifit.vercel.app/auth/callback` in Lovable Cloud > Users > Auth settings > Advanced, retaining the original Site URL and redirects.
-
-AuthPanel now uses the official @lovable.dev/cloud-auth-js SDK and the existing Nutrio broker at `https://nutrio-pulse-tracker.lovable.app/~oauth/initiate`. Google login deliberately returns to the approved production callback, including when initiated in a local preview. Do not use the raw Supabase Google endpoint with this managed configuration. A browser check through the broker successfully returned to authenticated CalNutriFit onboarding. All 37 tests and the production build passed after the integration change.
-
-## Google fix deployed (2026-10-18)
-
-Published the tested compiled build to the existing nim12/calnutrifit project. Deployment dpl_5Ps1FjkaYqAzaPWWjuZGVqnHQCs1 is READY and aliased to https://calnutrifit.vercel.app. Public HTTP verification confirmed index-BRTy0elE.js is served. Reloading production restored the existing signed-in session and displayed onboarding step 1; personal profile answers were left for the user. The managed Google broker callback was verified earlier; a new sign-in button click was not repeated because this browser is already authenticated. No new OAuth secrets were needed.
-
-## Public landing SEO (2026-10-18)
-
-Deployed refreshed landing copy, feature descriptions and FAQs; static public HTML generated from the same Landing component; canonical, Open Graph/Twitter metadata and WebSite/SoftwareApplication JSON-LD; robots.txt and a homepage-only sitemap. Private app paths return X-Robots-Tag: noindex, follow (this is an indexing directive, not access control). TypeScript and Vite compilation passed; prerender output and sitemap validated. Live HTTP checks confirmed indexable homepage content, sitemap/robots delivery and /food noindex headers. Browser verified the deployed landing page. Search Console verification/submission and search rankings are not included or claimed.
+Configuration and native push-trigger verification are in progress. Do not treat the existing repository link alone as evidence of a working release. Results will be recorded after the preview and production commits finish building.

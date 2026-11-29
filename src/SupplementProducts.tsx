@@ -10,11 +10,12 @@ function ProductEditor({ product, save, cancel }: { product: SupplementProduct; 
     e.preventDefault(); if (busy) return; setBusy(true); setError(''); try {
       if (!p.name.trim() || !p.unit.trim()) throw Error('Enter a product name and one-serving description.');
       const nutrition = scaleNutrition(p.nutrition, 1);
-      if (await save({ ...p, name: p.name.trim(), unit: p.unit.trim(), nutrition })) cancel(); else setError('Not saved. Your edits are still here.');
+      const changedLabel = p.name !== product.name || p.brand !== product.brand || p.unit !== product.unit || JSON.stringify(p.nutrition) !== JSON.stringify(product.nutrition);
+      if (await save({ ...p, provenance: changedLabel ? undefined : p.provenance, ingredients: changedLabel ? undefined : p.ingredients, name: p.name.trim(), unit: p.unit.trim(), nutrition })) cancel(); else setError('Not saved. Your edits are still here.');
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }}><h3>Edit saved product</h3><p>Changes affect future intake entries only. Past dose snapshots remain unchanged.</p>
     <div className="form-grid two">{([['name', 'Exact product name'], ['brand', 'Brand'], ['productType', 'Product type'], ['unit', 'One serving (e.g. 1 tablet, 5 mL)']] as const).map(([key, label]) => <label className="field" key={key}><span>{label}</span><input required={key === 'name' || key === 'unit'} maxLength={120} value={p[key] || ''} onChange={e => setP({ ...p, [key]: e.target.value })} /></label>)}</div>
-    <div className="form-grid two">{(Object.keys(zero) as (keyof typeof zero)[]).map(k => <label className="field" key={k}><span>{k} per serving ({k === 'calories' ? 'kcal' : 'g'})</span><input required min="0" step="any" type="number" value={p.nutrition[k]} onChange={e => setP({ ...p, nutrition: { ...p.nutrition, [k]: +e.target.value } })} /></label>)}</div>
+    <div className="form-grid two">{(Object.keys(zero) as (keyof typeof zero)[]).map(k => <label className="field" key={k}><span>{k} per serving ({k === 'calories' ? 'kcal' : 'g'})</span><input required min="0" step="any" type="number" value={p.nutrition[k]} onChange={e => setP({ ...p, nutrition: { ...p.nutrition, [k]: +e.target.value, missing: p.nutrition.missing?.filter(key => key !== k) } })} /></label>)}</div>
     <NutrientFields value={p.nutrition.details} onChange={details => setP({ ...p, nutrition: { ...p.nutrition, details } })} />
     <div className="form-grid two"><label className="field"><span>Your recorded schedule</span><select value={p.frequency || 'as-needed'} onChange={e => setP({ ...p, frequency: e.target.value as SupplementProduct['frequency'] })}><option value="as-needed">As needed / no schedule</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
       <label className="field"><span>Start date (optional)</span><input type="date" value={p.started || ''} onChange={e => setP({ ...p, started: e.target.value })} /></label></div>
@@ -37,7 +38,7 @@ export default function SupplementProducts({ data, date, save }: { data: Store; 
         e.preventDefault(); if (busy) return; setBusy(true); setError(''); try {
           const q = Number(quantity); if (!Number.isFinite(q) || q <= 0 || q > 100) throw Error('Enter a positive amount up to 100 servings.');
           const nutrition = scaleNutrition(p.nutrition, q);
-          if (await save(s => ({ ...s, supplementHistory: [...s.supplementHistory, { id: crypto.randomUUID(), productId: p.id, date, name: p.name, quantity: q, unit: p.unit, nutrition, takenAt: new Date().toISOString() }] }))) setSelected('');
+          if (await save(s => ({ ...s, supplementHistory: [...s.supplementHistory, { id: crypto.randomUUID(), productId: p.id, date, name: p.name, quantity: q, unit: p.unit, nutrition, provenance:p.provenance, takenAt: new Date().toISOString() }] }))) setSelected('');
           else setError('Not saved. Please review your journal before trying again.');
         } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
       }}><label className="field"><span>Servings actually taken on {date}</span><input required type="number" min=".01" max="100" step="any" value={quantity} onChange={e => setQuantity(e.target.value)} /></label>

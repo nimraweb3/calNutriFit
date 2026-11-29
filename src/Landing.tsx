@@ -222,6 +222,7 @@ export default function Landing({
         <span>Good food. Everyday progress.</span>
         <a href="#faq">FAQs</a>
         <button onClick={explore}>Explore the demo</button>
+        <details className="footer-sources"><summary>Our nutrition data</summary><p>Explore 3,093 USDA reference foods and 18 ingredient-based Pakistani recipe estimates. Source details stay attached to your logged portions. <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noreferrer">USDA FoodData Central</a> · <a href="https://dsld.od.nih.gov/" target="_blank" rel="noreferrer">NIH supplement labels</a>. Missing values remain unknown; estimates are not personal measurements.</p></details>
       </footer>
     </div>
   );

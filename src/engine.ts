@@ -299,6 +299,11 @@ export function workoutCalories(met: number, weight: number, minutes: number) {
     throw Error("Enter valid activity, weight and active minutes.");
   return Math.round(((met * 3.5 * weight) / 200) * minutes);
 }
+// Net exercise energy above resting expenditure; historical gross logs stay unchanged.
+export function activeWorkoutCalories(met: number, weight: number, minutes: number) {
+  workoutCalories(met, weight, minutes); // shared finite/positive validation
+  return Math.round((Math.max(0, met - 1) * 3.5 * weight / 200) * minutes);
+}
 export function streak(dates: string[], today = dayKey()) {
   const set = new Set(dates);
   let cursor = set.has(today) ? today : shiftDay(today, -1),
@@ -329,10 +334,11 @@ export function recipeFood(r: Recipe): Food {
   return {
     ...(Object.fromEntries(
       Object.entries(n)
-        .filter(([k]) => k !== "details")
+        .filter(([k]) => k !== "details" && k !== "missing")
         .map(([k, v]) => [k, Number(v) / r.yield]),
     ) as unknown as Nutrients),
     ...(n.details ? { details: scaleDetails(n.details, 1 / r.yield) } : {}),
+    ...(n.missing?.length?{missing:n.missing}:{}),
     id: r.id,
     name: r.name,
     category: "My recipes",

@@ -49,4 +49,13 @@ Google uses the existing Lovable OAuth broker and the approved production callba
 
 ## Verification status — 29 November 2026
 
-Configuration and native push-trigger verification are in progress. Do not treat the existing repository link alone as evidence of a working release. Results will be recorded after the preview and production commits finish building.
+Verified with commit `65eb4d61f75ee7676d03ecc217fa20cd33785689`:
+
+- Feature-branch push `codex/github-vercel-autodeploy` automatically created Preview `dpl_VHWEfP31GEp5BjHKGWidPKEGtwLw` (READY, source `git`). Its `/deployment.json` matched the branch, commit and preview environment.
+- Fast-forward push to `main` automatically created Production `dpl_9N1QmDaT8o4hEBhwm5zbA8oDLXQQ` (READY, source `git`). The existing production domain served matching commit metadata.
+- Both native builds installed dependencies, passed all 99 tests and completed the TypeScript/Vite/prerender build. Local validation also passed; dependency audit reported zero vulnerabilities.
+- Production `/`, `/food`, `/auth/callback` and `/data/regional-recipes.json` returned HTTP 200. The existing backend’s public auth settings endpoint responded successfully. No database writes, resets or migrations were performed by this setup. A fresh end-to-end Google login was not performed.
+- The repository was already linked shortly before this work, but there was no deployment of the latest source and no Vercel project environment configuration. Production variables and explicit build settings were added; the old manual-upload instructions were archived.
+- No manual redeploy command or deployment-creation API was used for either test. A pull request was not separately opened; branch preview behavior was directly verified.
+
+No further configuration is required for ordinary production pushes or isolated demo previews. Authenticated preview testing needs a separate backend as explained above. The separate GitHub audit check is advisory for direct pushes; tests and build success are enforced inside every Vercel deployment. Additional protected-branch review requirements can be added later if you choose a PR-only workflow.

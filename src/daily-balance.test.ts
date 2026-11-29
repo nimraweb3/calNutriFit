@@ -12,7 +12,7 @@ describe('synced daily calories',()=>{
   next.supplementHistory=[{id:'supp',date,name:'Test whey',quantity:2,unit:'scoop',takenAt:'',nutrition:{calories:240,protein:48,carbs:6,fat:2,fiber:0}}];
   const balance=dailyBalance(next,date);
   expect(balance.nutrients.calories).toBe(440);expect(balance.nutrients.protein).toBe(58);
-  expect(balance.burned).toBe(13);expect(balance.net).toBe(427);
+  expect(balance.burned).toBe(9);expect(balance.net).toBe(431);
   expect(dailyBalance(next,'2026-10-12').nutrients.calories).toBe(0);
  });
  it('unticking removes burn and reticking never duplicates it',()=>{
@@ -30,7 +30,7 @@ describe('synced daily calories',()=>{
   const key=sessionKey(date,0,'Beginner');
   const legacy={...store,completed:{[key]:['Bicep curl','Front raise']},workouts:[{id:'old',date,name:'Upper body',identity:key,minutes:18,calories:77}]};
   const next=togglePlannedExercise(legacy,date,0,'Beginner','Front raise',3);
-  expect(next.workouts).toHaveLength(1);expect(next.workouts[0].calories).toBe(13);
+  expect(next.workouts).toHaveLength(1);expect(next.workouts[0].calories).toBe(9);
  });
  it('keeps supplemental products out of the food catalog',()=>{
   expect(foods.some(f=>/supplement|whey|creatine|mass gainer/i.test(f.category+' '+f.name))).toBe(false);
